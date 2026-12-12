@@ -1,0 +1,413 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Neuroanatomy in 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE everyday study aid, exam morning
+   IDEA a teaching model on a stand: pick a region, the rest of the brain fades back, axis arrows switch on
+   PICTURE the live 3D model, taking the left two thirds
+   COLOUR slate ground; rostral orange, caudal blue, medial pink, lateral green, dorsal violet; each structure its own hue in Learn, neutral grey in tests
+   TYPE Inter 800 + Inter
+   LAYOUT laptop: section tabs and modes across the top, model left, panel right; phone: tabs, model, panel stacked */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0e1320);--ink:light-dark(#141a2a,#e8ecf6);--mute:light-dark(#566079,#9aa5c0);--card:light-dark(#fff,#161d2e);--line:light-dark(#d9dfeb,#2a3350);--ok:#16a34a;--bad:#dc2626;--hi:#f5b301}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+.wrap{padding:14px max(3vw,16px,env(safe-area-inset-left,0px)) 24px max(3vw,16px,env(safe-area-inset-right,0px));max-width:1460px;margin:0 auto}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.bar .lab{font-size:13px;color:var(--mute);margin-right:2px}
+button{font:600 14px Inter,sans-serif;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:38px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.mode.on{background:#5b4bd6;border-color:#5b4bd6;color:#fff}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px}
+.fig{position:relative;height:min(74vh,720px);min-height:380px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,light-dark(#ffffff,#1b2540),light-dark(#e2e7f1,#0b0f1a))}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;font:700 11.5px/1 Inter,sans-serif;padding:3px 6px;border-radius:6px;color:#fff;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 1px 3px #0005}
+.lbl.small{font-weight:600;opacity:.92}
+.prompt{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:800;font-size:16px;max-width:92%;text-align:center;box-shadow:0 2px 10px #0002}
+.prompt:empty{display:none}
+.hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--mute)}
+.tools{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.tools button{min-height:32px;padding:4px 10px;font-size:12.5px}
+aside{display:flex;flex-direction:column;gap:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.panel h2{font-size:15px;margin:0 0 8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.intro{font-size:14px;margin:0}
+.ax b.ro{color:#e07b12}.ax b.ca{color:#2f7cf6}.ax b.me{color:#e0457b}.ax b.la{color:#22a36a}.ax b.do{color:#8a5cf6}
+.nlist{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:330px;overflow:auto}
+.nlist button{border-radius:9px;text-align:left;font-size:12.5px;display:flex;gap:6px;align-items:center;min-height:32px;padding:4px 8px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+#info .w{font-weight:800;font-size:17px;line-height:1.2}
+#info p{margin:6px 0 0;font-size:14px}
+#info .k{font-size:12px;font-weight:800;color:var(--mute);margin-right:4px}
+.opts{display:grid;gap:6px;margin-top:8px}
+.opts button{border-radius:10px;text-align:left;min-height:40px}
+.opts button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opts button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.score{display:flex;gap:12px;font-weight:800;font-size:15px;align-items:baseline;flex-wrap:wrap}
+.score small{font-weight:600;color:var(--mute)}
+.res{margin-top:8px;font-weight:800}
+.res.ok{color:var(--ok)}.res.bad{color:var(--bad)}
+.miss{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.miss button{min-height:28px;padding:2px 8px;font-size:12px;border-color:var(--bad)}
+.note{font-size:12.5px;color:var(--mute);margin:0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.fig{height:58vh;min-height:330px}.nlist{max-height:none}}
+body{min-height:100%}
+/* opened from the hub (#in=1): the hub's bar already names it, so the model gets the room; the hub's theme comes as #t=light|dark */
+html.emb h1{display:none}html.emb .wrap{padding-top:8px;padding-bottom:12px}
+html.emb .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}html.emb .bar::-webkit-scrollbar{display:none}html.emb .bar button{flex:none;white-space:nowrap}html.emb .bar .lab{flex:none}
+@media(min-width:901px){html.emb .fig{height:calc(100vh - 124px);height:calc(100dvh - 124px);min-height:340px}html.emb aside{max-height:calc(100dvh - 124px);overflow:auto}}
+@media(max-width:900px){html.emb .fig{height:52vh;height:52dvh;min-height:300px}}
+@media(max-width:520px){.hint{bottom:46px}button{padding:6px 10px;font-size:13px}.tools button{padding:3px 8px}.prompt{font-size:14px}}
+</style></head><body>
+
+<div class="wrap">
+  <h1>Neuroanatomy in 3D</h1>
+  <div class="bar" id="secs"></div>
+  <div class="bar"><span class="lab">Mode</span>
+    <button class="mode on" data-m="learn">Learn</button>
+    <button class="mode" data-m="sec">Test this section</button>
+    <button class="mode" data-m="mix">Mixed test (all sections)</button>
+  </div>
+  <div class="main">
+    <div class="fig" id="fig"><canvas id="cv"></canvas><div id="labels"></div><div class="prompt" id="prompt"></div>
+      <div class="hint" id="hint">Drag to rotate · pinch or scroll to zoom · tap a structure</div>
+      <div class="tools"><button id="hideb">Hide selected</button><button id="showb">Show all</button></div></div>
+    <aside>
+      <div class="panel" id="qpanel" hidden></div>
+      <div class="panel" id="info"></div>
+      <div class="panel"><h2>Axis</h2>
+        <div class="seg" id="axes"><button data-a="rc" class="on">Rostral ↔ Caudal</button><button data-a="ml">Medial ↔ Lateral</button><button data-a="dv">Dorsal ↔ Ventral</button><button data-a="none">None</button></div>
+        <p class="intro ax" id="axtext" style="margin-top:8px"></p></div>
+      <div class="panel"><h2>View</h2>
+        <div class="seg" id="views"><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="front">Front</button><button data-v="back">Back</button><button data-v="free" class="on">3/4</button></div>
+        <div class="seg" style="margin-top:6px"><button id="lblb">All labels</button><button id="shellb" class="on">Brain shell</button><button id="ctxb" class="on">Neighbours</button><button id="spinb">Spin</button></div></div>
+      <div class="panel" id="listp"><h2 id="listh">Structures</h2><div class="nlist" id="nlist"></div></div>
+      <p class="note">A teaching model: shapes are simplified and sizes approximate; positions and neighbours follow the standard layout. Paired structures are shown on both sides; tapping either counts.</p>
+    </aside>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+{
+/* ---------- coordinates: x = lateral (right +), y = dorsal / up, z = rostral / front ---------- */
+const V = a => new THREE.Vector3(a[0], a[1], a[2]);
+function E(c, r, rot){ const g = new THREE.SphereGeometry(1, 36, 24); g.scale(r[0], r[1], r[2]);
+  if (rot) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rot[0] || 0, rot[1] || 0, rot[2] || 0)));
+  g.translate(c[0], c[1], c[2]); return { g, lp: V(c) }; }
+function T(pts, rad, sx){ const cu = new THREE.CatmullRomCurve3(pts.map(V)); const g = new THREE.TubeGeometry(cu, Math.max(24, pts.length * 16), rad, 12, false);
+  if (sx) g.scale(sx, 1, 1); return { g, lp: cu.getPoint(.5) }; }
+function SH(A, B){ const n = 24, a = new THREE.CatmullRomCurve3(A.map(V)).getPoints(n), b = new THREE.CatmullRomCurve3(B.map(V)).getPoints(n);
+  const pos = [], idx = []; for (let i = 0; i <= n; i++){ pos.push(a[i].x, a[i].y, a[i].z, b[i].x, b[i].y, b[i].z); }
+  for (let i = 0; i < n; i++){ const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return { g, lp: a[n >> 1].clone().lerp(b[n >> 1], .5) }; }
+
+/* ---------- sections ---------- */
+const SECS = [
+ { k: 'th', n: 'Thalamus', ax: 'fb', intro: 'Caudal and medial are different axes. In the forebrain <b>caudal = toward the back of the head</b> (pulvinar, LGN, MGN end). <b>Medial = toward the midline</b>, the 3rd ventricle between the two thalami (the dorsomedial nucleus lines it). Lateral = toward the internal capsule (VA, VL, VPL).', ctx: ['v3'] },
+ { k: 've', n: 'Ventricles + walls', ax: 'fb', intro: 'The lateral ventricle is a <b>C</b>: anterior horn → body → atrium → posterior horn, and the inferior horn curves <b>down and forward</b> into the temporal lobe. Three things follow the C: caudate (head → body → tail), fornix and hippocampus. Flow: lateral → foramen of Monro → 3rd → aqueduct → 4th → apertures / central canal.', ctx: [] },
+ { k: 'bg', n: 'Basal nuclei + capsule', ax: 'fb', intro: 'Axial slice, <b>medial → lateral</b>: caudate head or thalamus | internal capsule | GPi → GPe → putamen | external capsule | claustrum | extreme capsule | insula. The anterior limb has the <b>caudate</b> medial to it, the posterior limb the <b>thalamus</b>; the genu points medially.', ctx: ['lvah', 'lvb'] },
+ { k: 'tr', n: 'White matter tracts', ax: 'fb', intro: 'Three kinds. <b>Commissural</b> cross the midline (corpus callosum, anterior commissure). <b>Association</b> stay in one hemisphere (SLF, arcuate, ILF, IFOF, uncinate, cingulum). <b>Projection</b> run up and down (corona radiata, internal capsule, corticospinal, optic radiation).', ctx: ['thal', 'put', 'lvb', 'lvah'] },
+ { k: 'bs', n: 'Brainstem', ax: 'st', intro: 'Every level, <b>ventral → dorsal</b>: base (crus / basilar pons / pyramids) → tegmentum → ventricle (aqueduct / 4th) → roof (tectum / cerebellum). In the brainstem <b>caudal = DOWN</b> toward the cord and <b>dorsal = BACK</b>: the axes bend at the midbrain-diencephalon junction.', ctx: ['thal'] },
+ { k: 'cn', n: 'Cranial nerve exits', ax: 'st', intro: 'III and IV leave the midbrain (III ventral, IV dorsal), V the lateral mid-pons, VI VII VIII the pontomedullary junction (VI near the midline, then VII, then VIII most lateral), IX X XI behind the olive, XII in front of it. <b>I and II are forebrain, NOT brainstem nerves.</b>', ctx: ['crus', 'bpons', 'med', 'pyr', 'oli', 'sco', 'ico', 'mcp', 'cbl', 'cord'] },
+];
+
+/* ---------- structures: [id, name, sections, colour, geometry, where, fact, opts] ---------- */
+const S = [];
+const add = (id, n, s, c, geo, w, f, o) => S.push(Object.assign({ id, n, s, c, geo, w, f }, o || {}));
+/* thalamus nuclei */
+add('an', 'Anterior nucleus', ['th'], '#f08a24', E([0.33, 0.2, 0.6], [0.12, 0.11, 0.15]), 'ROSTRAL tip of the thalamus, dorsal, just behind the interventricular foramen', 'Limbic: mammillary body → AN → cingulate gyrus (Papez circuit).');
+add('md', 'Dorsomedial nucleus (medial group)', ['th'], '#e0457b', E([0.2, 0.1, 0.1], [0.1, 0.19, 0.33]), 'MEDIAL: lines the 3rd ventricle, dorsal, mid-length', 'Degenerates in Korsakoff\'s (thiamine), with the anterior nucleus + mammillary bodies → memory loss, confabulation. The course gives it no relay row.');
+add('va', 'Ventral anterior (VA)', ['th'], '#9bd34a', E([0.47, -0.05, 0.36], [0.12, 0.14, 0.14]), 'LATERAL, ventral tier, rostral half', 'Motor loop: basal nuclei → VA → premotor cortex.');
+add('vl', 'Ventral lateral (VL)', ['th'], '#22a36a', E([0.49, -0.05, 0.1], [0.13, 0.16, 0.14]), 'LATERAL, ventral tier, middle', 'Motor: cerebellum + basal nuclei → VL → motor cortex.');
+add('vpl', 'VPL', ['th'], '#2f7cf6', E([0.53, -0.09, -0.17], [0.1, 0.15, 0.14]), 'Most LATERAL, ventral tier, caudal half', 'Body sensation: medial lemniscus + spinothalamic → VPL → S1 (posterior limb).');
+add('vpm', 'VPM', ['th'], '#38b6e8', E([0.38, -0.12, -0.17], [0.09, 0.13, 0.13]), 'Ventral tier, caudal half, MEDIAL to VPL', 'Face (trigeminal lemniscus) + taste (gustatory nucleus) → VPM → postcentral gyrus + insula. M = mouth.');
+add('pul', 'Pulvinar', ['th'], '#5b5ff0', E([0.38, 0.06, -0.5], [0.2, 0.22, 0.22]), 'CAUDAL end of the thalamus (the back), dorsal; overhangs the midbrain', 'The most POSTERIOR thalamus, the big cushion; LGN + MGN are two bumps under it. The course gives it no relay row.');
+add('lgn', 'Lateral geniculate (LGN)', ['th'], '#c13bd6', E([0.56, -0.28, -0.46], [0.08, 0.06, 0.09]), 'CAUDAL, ventral, under the pulvinar, LATERAL to the MGN', 'Vision: optic tract → LGN → optic radiation → V1. L = light.');
+add('mgn', 'Medial geniculate (MGN)', ['th'], '#e8b525', E([0.38, -0.3, -0.53], [0.07, 0.06, 0.08]), 'CAUDAL, ventral, under the pulvinar, MEDIAL to the LGN', 'Hearing: inferior colliculus → MGN → auditory cortex. M = music.');
+add('thenv', 'Thalamus outline', ['th'], '#ffffff', E([0.38, 0.0, 0.04], [0.32, 0.36, 0.78]), '', '', { op: .12, nopick: 1 });
+/* ventricles */
+const VC = '#3db8f0';
+add('lvah', 'Anterior (frontal) horn', ['ve'], '#29a3e0', T([[0.18, 0.42, 1.36], [0.22, 0.5, 1.0], [0.26, 0.52, 0.72]], 0.09), 'Frontal lobe. Lateral wall = caudate head, medial wall = septum pellucidum, roof = corpus callosum', 'Ends behind at the interventricular foramen.');
+add('lvb', 'Body of the lateral ventricle', ['ve'], '#3db8f0', T([[0.26, 0.52, 0.72], [0.3, 0.53, 0.2], [0.42, 0.5, -0.45]], 0.085), 'Above the thalamus (its floor), under the corpus callosum (roof); caudate body lateral, fornix medial', 'Choroid plexus lies on its floor.');
+add('lvat', 'Atrium (trigone)', ['ve'], '#1b8fd0', E([0.66, 0.38, -0.85], [0.16, 0.16, 0.16]), 'Behind the pulvinar, where the body, posterior and inferior horns meet', 'Biggest clump of choroid plexus (glomus): often calcified, a CT landmark.');
+add('lvph', 'Posterior (occipital) horn', ['ve'], '#5ac8f5', T([[0.66, 0.36, -0.92], [0.62, 0.32, -1.3], [0.48, 0.28, -1.65]], 0.07), 'Back from the atrium into the occipital lobe', 'The most variable horn; can be tiny or absent.');
+add('lvih', 'Inferior (temporal) horn', ['ve'], '#0f7fc0', T([[0.78, 0.28, -0.9], [0.98, -0.1, -0.65], [1.02, -0.35, -0.2], [1.0, -0.45, 0.22]], 0.075), 'Curves DOWN and FORWARD into the temporal lobe; hippocampus = its floor, caudate tail = its roof', 'The amygdala sits just in front of its tip.');
+add('ivf', 'Interventricular foramen (Monro)', ['ve'], '#ff7a59', T([[0.22, 0.36, 0.74], [0.1, 0.24, 0.74], [0.02, 0.16, 0.72]], 0.04), 'Between the fornix column (in front) and the anterior thalamus (behind); joins each lateral ventricle to the 3rd', 'Blocked (colloid cyst) → both lateral ventricles dilate; 3rd and 4th stay normal.');
+add('v3', '3rd ventricle', ['ve'], '#62d2ff', E([0, -0.07, 0.12], [0.035, 0.34, 0.64]), 'Midline slit between the two thalami, hypothalamus below', 'Front wall = lamina terminalis; roof = choroid plexus; drains back into the aqueduct.', { mid: 1 });
+add('aq', 'Cerebral aqueduct', ['ve', 'bs'], '#00a3d9', T([[0, -0.3, -0.5], [0, -0.6, -0.62], [0, -0.92, -0.68]], 0.035), 'Through the midbrain: tectum behind, tegmentum in front', 'Narrowest point of CSF flow. Stenosis → 3rd + both lateral ventricles dilate, 4th normal.', { mid: 1 });
+add('v4', '4th ventricle', ['ve', 'bs'], '#1fb6c9', E([0, -1.25, -0.74], [0.24, 0.32, 0.07], [-0.3, 0, 0]), 'Behind the pons + upper medulla, in front of the cerebellum', 'Floor = rhomboid fossa (pons + medulla), roof = cerebellum. Exits: 1 median (Magendie) + 2 lateral (Luschka).', { mid: 1 });
+add('ccan', 'Central canal', ['ve'], '#7fd8ff', T([[0, -1.55, -0.66], [0, -2.1, -0.6], [0, -2.6, -0.58]], 0.025), 'Down the closed medulla and the spinal cord, from the bottom of the 4th ventricle', 'Often partly closed in adults.', { mid: 1 });
+add('sep', 'Septum pellucidum', ['ve'], '#b9c6d6', SH([[0, 0.45, 1.2], [0, 0.45, 0.6], [0, 0.44, 0.0], [0, 0.48, -0.4]], [[0, 0.64, 1.3], [0, 0.74, 0.6], [0, 0.77, 0.0], [0, 0.74, -0.4]]), 'Midline sheet from the corpus callosum (above) down to the fornix', 'Medial wall of each anterior horn.', { mid: 1 });
+add('hyp', 'Hypothalamus', ['ve'], '#ff9f43', E([0.09, -0.36, 0.5], [0.08, 0.13, 0.22]), 'Below the thalamus (hypothalamic sulcus between): walls + floor of the lower 3rd ventricle', 'Autonomic + endocrine control (pituitary).');
+add('mam', 'Mammillary body', ['ve', 'tr'], '#ff6b6b', E([0.07, -0.5, 0.42], [0.05, 0.05, 0.05]), 'Two bumps on the underside of the hypothalamus, behind the infundibulum', 'Fornix ends here; thiamine deficiency (Korsakoff\'s) damages them, with the anterior + dorsomedial thalamic nuclei.');
+add('hip', 'Hippocampus', ['ve'], '#f06292', T([[0.92, -0.6, 0.2], [0.95, -0.45, -0.3], [0.88, -0.15, -0.75], [0.78, 0.05, -0.9]], 0.09), 'Floor (medial side) of the inferior horn, medial temporal lobe', 'New declarative memory; output through the fornix.');
+add('thal', 'Thalamus (whole)', ['ve', 'bg'], '#7c8cf0', E([0.38, 0.02, 0.03], [0.3, 0.34, 0.72]), 'Either side of the 3rd ventricle; floor of the lateral ventricle body; MEDIAL to the posterior limb', 'Relay to the cortex. See the Thalamus section for its nuclei.');
+add('cbl', 'Cerebellum', ['ve', 'bs'], '#c79b7a', E([0, -1.3, -1.45], [1.0, 0.5, 0.6]), 'Behind the pons + medulla, under the occipital lobe (tentorium between)', 'Roof of the 4th ventricle; coordinates the SAME side.', { mid: 1, op: .38 });
+/* basal nuclei */
+add('cdh', 'Caudate head', ['bg', 've'], '#26a69a', E([0.42, 0.32, 1.12], [0.17, 0.2, 0.26]), 'Bulges into the anterior horn\'s lateral wall; MEDIAL to the anterior limb', 'Shrinks in Huntington\'s: the anterior horns look boxed out.');
+add('cdb', 'Caudate body', ['bg', 've'], '#2bbbad', T([[0.45, 0.45, 0.9], [0.5, 0.5, 0.3], [0.52, 0.5, -0.35]], 0.07), 'Lateral floor of the lateral ventricle body, above-lateral to the thalamus', 'Thalamostriate vein + stria terminalis run between caudate and thalamus.');
+add('cdt', 'Caudate tail', ['bg', 've'], '#4dd0c4', T([[0.52, 0.5, -0.35], [0.75, 0.45, -0.8], [1.02, 0.1, -0.7], [1.08, -0.25, -0.15], [1.04, -0.42, 0.32]], 0.04), 'Arcs around with the ventricle into the temporal lobe: roof of the inferior horn, ends at the amygdala', 'Why the caudate shows twice on one coronal slice.');
+add('put', 'Putamen', ['bg'], '#ef5350', E([1.17, 0.03, 0.42], [0.13, 0.32, 0.6]), 'Most LATERAL basal nucleus: lateral to the globus pallidus, medial to the external capsule', 'Putamen + caudate = striatum (input). Putamen + GP = lentiform nucleus.');
+add('gpe', 'Globus pallidus, external (GPe)', ['bg'], '#ab47bc', E([1.0, 0.0, 0.32], [0.06, 0.22, 0.36]), 'Between the putamen (lateral) and GPi (medial)', 'Indirect pathway → subthalamic nucleus.');
+add('gpi', 'Globus pallidus, internal (GPi)', ['bg'], '#7e57c2', E([0.9, -0.03, 0.28], [0.05, 0.17, 0.28]), 'Most medial of the lentiform, against the posterior limb', 'Main OUTPUT of the basal nuclei → VA/VL thalamus. Deep brain stimulation target.');
+add('nac', 'Nucleus accumbens', ['bg'], '#ffb74d', E([0.48, -0.1, 1.05], [0.13, 0.09, 0.13]), 'Ventral, where the caudate head and putamen meet below the anterior limb', 'Ventral striatum: reward, addiction (dopamine from the VTA).');
+add('ica', 'Internal capsule, anterior limb', ['bg', 'tr'], '#90a4ae', SH([[0.66, -0.12, 1.15], [0.66, -0.12, 0.88], [0.66, -0.12, 0.66]], [[0.78, 0.45, 1.15], [0.8, 0.45, 0.88], [0.79, 0.45, 0.66]]), 'Between the caudate head (medial) and the lentiform nucleus (lateral)', 'Frontopontine + anterior thalamic radiation (thalamus ↔ prefrontal, cingulate).');
+add('icg', 'Internal capsule, genu', ['bg', 'tr'], '#607d8b', SH([[0.65, -0.12, 0.7], [0.67, -0.12, 0.5]], [[0.79, 0.45, 0.7], [0.81, 0.45, 0.5]]), 'The bend, pointing medially, level with the interventricular foramen', 'Corticobulbar (corticonuclear) fibres → face.');
+add('icp', 'Internal capsule, posterior limb', ['bg', 'tr'], '#78909c', SH([[0.68, -0.12, 0.52], [0.74, -0.12, 0.15], [0.8, -0.12, -0.3]], [[0.82, 0.45, 0.52], [0.88, 0.45, 0.15], [0.94, 0.45, -0.3]]), 'Between the thalamus (medial) and the lentiform nucleus (lateral)', 'Corticospinal (arm → trunk → leg, front to back) + sensory radiation from VPL/VPM. Small infarct → contralateral pure motor or sensory loss.');
+add('exc', 'External capsule', ['bg'], '#b0bec5', SH([[1.31, -0.25, 0.98], [1.32, -0.25, 0.4], [1.31, -0.25, -0.05]], [[1.31, 0.38, 0.98], [1.32, 0.4, 0.4], [1.31, 0.38, -0.05]]), 'Thin white sheet just LATERAL to the putamen', 'Carries IFOF and claustral fibres.');
+add('cla', 'Claustrum', ['bg'], '#8d6e63', SH([[1.37, -0.25, 0.98], [1.38, -0.25, 0.4], [1.37, -0.25, -0.05]], [[1.37, 0.38, 0.98], [1.38, 0.4, 0.4], [1.37, 0.38, -0.05]]), 'Thin grey sheet between the external (medial) and extreme (lateral) capsules', 'Wide cortical links; attention / awareness.');
+add('exm', 'Extreme capsule', ['bg'], '#cfd8dc', SH([[1.43, -0.25, 0.98], [1.44, -0.25, 0.4], [1.43, -0.25, -0.05]], [[1.43, 0.38, 0.98], [1.44, 0.4, 0.4], [1.43, 0.38, -0.05]]), 'Between the claustrum and the insula', 'Carries part of the IFOF; the insula cortex is just lateral.');
+add('stn', 'Subthalamic nucleus', ['bg'], '#ffd54f', E([0.34, -0.33, -0.02], [0.1, 0.04, 0.12]), 'Below the thalamus, above the substantia nigra, medial to the internal capsule', 'Lesion → CONTRALATERAL hemiballismus.');
+add('sn', 'Substantia nigra', ['bg', 'bs'], '#37474f', E([0.2, -0.6, -0.22], [0.08, 0.05, 0.17], [0, 0.5, 0]), 'Midbrain: dark band between the crus (in front) and the tegmentum (behind)', 'Pars compacta → dopamine to the striatum; lost in Parkinson\'s.');
+add('amy', 'Amygdala', ['bg', 've'], '#ff7043', E([0.98, -0.55, 0.45], [0.11, 0.1, 0.11]), 'Front of the medial temporal lobe, just in front of the inferior horn tip; the caudate tail ends at it', 'Fear and emotion (limbic).');
+/* tracts */
+add('ccr', 'Corpus callosum, rostrum', ['tr', 've'], '#f8bbd0', T([[0, 0.0, 1.12], [0, 0.08, 1.3], [0, 0.16, 1.42]], 0.06, 4), 'Thin tail curving back under the genu toward the lamina terminalis', 'Orbital frontal lobes.', { mid: 1 });
+add('ccg', 'Corpus callosum, genu', ['tr', 've'], '#f48fb1', T([[0, 0.16, 1.42], [0, 0.55, 1.55], [0, 0.82, 1.2]], 0.1, 4.5), 'Front bend, in front of the anterior horns', 'Joins the frontal lobes (forceps minor).', { mid: 1 });
+add('ccb', 'Corpus callosum, body', ['tr', 've'], '#ec407a', T([[0, 0.82, 1.2], [0, 0.88, 0.3], [0, 0.84, -0.55]], 0.08, 5), 'Roof of both lateral ventricles', 'Frontal + parietal lobes. The largest commissure.', { mid: 1 });
+add('ccs', 'Corpus callosum, splenium', ['tr', 've'], '#c2185b', T([[0, 0.84, -0.55], [0, 0.72, -0.92], [0, 0.55, -0.92]], 0.12, 4.5), 'Thick back end, above the pineal and tectum', 'Joins the occipital lobes (forceps major).', { mid: 1 });
+add('ac', 'Anterior commissure', ['tr'], '#ff8a65', T([[-1.0, -0.48, 0.55], [-0.5, -0.25, 0.84], [0, -0.22, 0.9], [0.5, -0.25, 0.84], [1.0, -0.48, 0.55]], 0.04), 'Crosses the midline in front of the fornix columns (top of the lamina terminalis); arms swing back into the temporal lobes', 'Joins the temporal lobes (and olfactory areas).', { mid: 1 });
+add('fx', 'Fornix', ['tr', 've'], '#ffca28', T([[0.8, 0.05, -0.88], [0.45, 0.38, -0.65], [0.1, 0.43, -0.2], [0.06, 0.42, 0.4], [0.06, 0.22, 0.8], [0.07, -0.2, 0.72], [0.07, -0.45, 0.45]], 0.035), 'Arch: hippocampus (crus, back) → under the corpus callosum (body) → down in front of the thalamus (column) → mammillary body', 'Hippocampal output; Papez circuit.');
+add('cing', 'Cingulum', ['tr'], '#26c6da', T([[0.22, 1.0, 1.4], [0.22, 1.08, 0.3], [0.25, 1.0, -0.7], [0.35, 0.6, -1.15], [0.6, 0.0, -0.9], [0.75, -0.45, -0.3], [0.8, -0.6, 0.2]], 0.05), 'MEDIAL, inside the cingulate gyrus ABOVE the corpus callosum; wraps back and down into the parahippocampal gyrus', 'Limbic association bundle (Papez circuit).');
+add('slf', 'Superior longitudinal fasciculus', ['tr'], '#66bb6a', T([[1.0, 0.95, 1.4], [1.2, 1.0, 0.4], [1.2, 0.95, -0.6], [1.0, 0.8, -1.3]], 0.07), 'LATERAL and HIGH, above the insula: frontal ↔ parietal', 'Spatial attention, working memory.');
+add('arc', 'Arcuate fasciculus', ['tr'], '#43a047', T([[1.25, 0.35, 1.0], [1.32, 0.5, 0.2], [1.3, 0.45, -0.55], [1.35, 0.05, -0.75], [1.4, -0.35, -0.3], [1.42, -0.45, 0.25]], 0.05), 'Arcs around the back end of the lateral sulcus: frontal (Broca) ↔ temporal (Wernicke)', 'Lesion → conduction aphasia: fluent, understands, cannot REPEAT.');
+add('ilf', 'Inferior longitudinal fasciculus', ['tr'], '#29b6f6', T([[1.25, -0.5, 0.7], [1.3, -0.35, -0.3], [1.1, -0.1, -1.3], [0.75, 0.05, -2.0]], 0.06), 'LOW and lateral: occipital ↔ temporal', 'Visual recognition: lesion → visual agnosia / prosopagnosia.');
+add('ifof', 'Inferior fronto-occipital fasciculus', ['tr'], '#7e57c2', T([[0.85, 0.3, 1.75], [1.2, 0.0, 0.9], [1.43, -0.05, 0.35], [1.36, -0.05, -0.4], [1.0, 0.05, -1.3], [0.6, 0.1, -2.0]], 0.05), 'Frontal ↔ occipital, through the extreme / external capsule beside the insula', 'The longest association bundle; meaning (semantics), reading.');
+add('unc', 'Uncinate fasciculus', ['tr'], '#ff7043', T([[0.75, -0.3, 1.55], [1.15, -0.3, 1.0], [1.38, -0.4, 0.62], [1.38, -0.62, 0.75], [1.3, -0.7, 1.0]], 0.05), 'Hook around the stem of the lateral sulcus: orbitofrontal ↔ temporal pole', 'Limbic: emotion, social memory.');
+add('cor', 'Corona radiata', ['tr'], '#b0bec5', SH([[0.79, 0.45, 1.15], [0.84, 0.45, 0.6], [0.94, 0.45, -0.3]], [[1.0, 1.35, 1.55], [1.12, 1.42, 0.6], [1.08, 1.25, -0.75]]), 'Fan of projection fibres ABOVE the internal capsule, out to the cortex', 'Same fibres as the capsule, spread out: a lesion here gives a smaller deficit.', { op: .6 });
+add('cst', 'Corticospinal tract', ['tr', 'bs'], '#e53935', T([[0.55, 1.5, 0.1], [0.8, 0.5, -0.02], [0.82, 0.05, -0.05], [0.32, -0.45, 0.05], [0.18, -0.78, -0.02], [0.13, -1.12, -0.02], [0.08, -1.62, -0.12], [0.02, -2.0, -0.24], [-0.2, -2.25, -0.48], [-0.22, -2.65, -0.55]], 0.03), 'Motor cortex → corona radiata → POSTERIOR limb → middle of the crus → basilar pons → pyramid → crosses → lateral column of the cord', 'Lesion above the decussation → CONTRALATERAL weakness; below it → same side.');
+add('orp', 'Optic radiation, parietal (upper) part', ['tr'], '#8e24aa', T([[0.56, -0.28, -0.46], [0.9, 0.1, -0.6], [1.0, 0.25, -1.0], [0.65, 0.25, -1.65], [0.3, 0.2, -2.05]], 0.04), 'LGN → straight back through the parietal lobe, beside the atrium → upper bank of the calcarine', 'Carries the LOWER visual field: lesion → contralateral inferior quadrantanopia.');
+add('meyer', 'Meyer\'s loop', ['tr'], '#d81b60', T([[0.56, -0.28, -0.46], [0.88, -0.32, -0.15], [1.06, -0.32, 0.2], [1.12, -0.12, -0.3], [1.0, 0.0, -1.0], [0.62, 0.02, -1.65], [0.28, 0.0, -2.05]], 0.04), 'LGN → loops FORWARD around the inferior horn tip into the temporal lobe → lower bank of the calcarine', 'Carries the UPPER visual field: temporal lesion → "pie in the sky" (contralateral superior quadrantanopia).');
+/* brainstem */
+add('crus', 'Cerebral peduncle (crus)', ['bs'], '#a1887f', T([[0.42, -0.22, 0.12], [0.25, -0.55, -0.02], [0.15, -0.88, -0.03]], 0.09), 'VENTRAL midbrain: the two "legs", the interpeduncular fossa between them', 'Corticospinal, corticobulbar, corticopontine fibres; CN III leaves between them.');
+add('mteg', 'Midbrain tegmentum', ['bs'], '#bcaaa4', E([0, -0.62, -0.45], [0.26, 0.2, 0.18]), 'Middle layer of the midbrain: behind the crus and SN, in front of the aqueduct', 'Red nucleus, CN III + IV nuclei, reticular formation.', { mid: 1, op: .35 });
+add('rn', 'Red nucleus', ['bs'], '#e53935', E([0.08, -0.52, -0.36], [0.06, 0.07, 0.06]), 'Tegmentum of the UPPER midbrain (superior colliculus level), near the midline', 'Gets the crossed superior cerebellar peduncle.');
+add('pag', 'Periaqueductal grey', ['bs'], '#9e9e9e', T([[0, -0.3, -0.5], [0, -0.6, -0.62], [0, -0.92, -0.68]], 0.09), 'Grey matter around the cerebral aqueduct', 'Descending pain brake (opioids act here) → raphe → dorsal horn.', { mid: 1, op: .35 });
+add('sco', 'Superior colliculus', ['bs'], '#7986cb', E([0.11, -0.45, -0.8], [0.08, 0.06, 0.07]), 'Tectum (DORSAL midbrain), upper pair, just below the pineal', 'VISUAL reflexes, orienting the eyes. S = sight.');
+add('ico', 'Inferior colliculus', ['bs'], '#4fc3f7', E([0.11, -0.68, -0.84], [0.07, 0.055, 0.065]), 'Tectum, lower pair; CN IV leaves just below it', 'AUDITORY relay → MGN.');
+add('pin', 'Pineal gland', ['bs'], '#ffb300', E([0, -0.3, -0.86], [0.05, 0.05, 0.08]), 'Midline, above the superior colliculi, behind the 3rd ventricle', 'Melatonin; calcifies (midline marker). Tumour presses the tectum → can\'t look up (Parinaud).', { mid: 1 });
+add('bpons', 'Basilar pons', ['bs'], '#d7ccc8', E([0, -1.15, -0.08], [0.42, 0.3, 0.28]), 'The big VENTRAL bulge of the pons', 'Pontine nuclei + corticospinal bundles → middle cerebellar peduncle.', { mid: 1 });
+add('pteg', 'Pontine tegmentum', ['bs'], '#bcaaa4', E([0, -1.12, -0.5], [0.26, 0.26, 0.14]), 'DORSAL pons; upper floor of the 4th ventricle', 'CN V-VIII nuclei, MLF, reticular formation.', { mid: 1, op: .6 });
+add('mcp', 'Middle cerebellar peduncle', ['bs'], '#8d6e63', T([[0.32, -1.1, -0.25], [0.55, -1.12, -0.6], [0.6, -1.15, -0.95]], 0.11), 'The biggest peduncle: lateral pons → cerebellum', 'INPUT only (cortex → pons → cerebellum).');
+add('scp', 'Superior cerebellar peduncle', ['bs'], '#6d4c41', T([[0.12, -0.85, -0.75], [0.25, -1.0, -0.95], [0.35, -1.1, -1.15]], 0.055), 'Upper: cerebellum → midbrain; upper roof of the 4th ventricle', 'Main OUTPUT: dentate → crosses → red nucleus + VL thalamus.');
+add('icpd', 'Inferior cerebellar peduncle', ['bs'], '#a1887f', T([[0.25, -1.65, -0.55], [0.33, -1.35, -0.8], [0.42, -1.2, -1.05]], 0.06), 'Lower: medulla → cerebellum', 'INPUT: spinocerebellar, olive (climbing fibres), vestibular.');
+add('med', 'Medulla', ['bs'], '#d7ccc8', E([0, -1.75, -0.42], [0.27, 0.38, 0.24]), 'Lowest brainstem, at the foramen magnum, continuous with the cord', 'Breathing and cardiovascular centres; CN IX-XII.', { mid: 1, op: .45 });
+add('pyr', 'Pyramid', ['bs'], '#ef9a9a', E([0.075, -1.72, -0.17], [0.055, 0.3, 0.05]), 'VENTRAL medulla, either side of the midline', 'Corticospinal fibres, which cross at the decussation just below.');
+add('oli', 'Olive', ['bs'], '#ce93d8', E([0.2, -1.66, -0.24], [0.065, 0.13, 0.065]), 'Lateral to the pyramid, upper ventral medulla', 'Inferior olive → climbing fibres (via the inferior peduncle). XII leaves in front of it, IX X XI behind it.');
+add('grac', 'Gracile tubercle', ['bs'], '#4db6ac', E([0.05, -1.86, -0.65], [0.045, 0.1, 0.04]), 'DORSAL medulla next to the midline, below the 4th ventricle', 'Nucleus gracilis: dorsal column from the LEGS (medial).');
+add('cun', 'Cuneate tubercle', ['bs'], '#81c784', E([0.14, -1.83, -0.62], [0.05, 0.1, 0.04]), 'DORSAL medulla, lateral to the gracile tubercle', 'Nucleus cuneatus: dorsal column from the ARMS (lateral).');
+add('pdec', 'Pyramidal decussation', ['bs'], '#c62828', E([0, -2.0, -0.22], [0.12, 0.05, 0.06]), 'Bottom of the medulla, ventral midline', 'About 85-90% of corticospinal fibres cross → lateral corticospinal tract.', { mid: 1 });
+add('cord', 'Spinal cord', ['bs'], '#e0d6cf', T([[0, -2.0, -0.42], [0, -2.3, -0.5], [0, -2.7, -0.56]], 0.19), 'Continues the medulla below the foramen magnum', 'Ends at about L1-L2 (conus).', { mid: 1, op: .4 });
+/* cranial nerves */
+add('cn1', 'CN I olfactory', ['cn'], '#ffb74d', T([[0.22, -0.52, 1.95], [0.24, -0.5, 1.5], [0.3, -0.48, 1.15]], 0.035), 'Bulb + tract under the frontal lobe, above the cribriform plate', 'Forebrain, NOT a brainstem nerve. Lost in frontal head injury.');
+add('cn2', 'CN II optic nerve', ['cn'], '#9575cd', T([[0.38, -0.5, 1.7], [0.2, -0.53, 1.25], [0.04, -0.55, 0.98]], 0.045), 'Eye → optic canal → chiasm', 'A CNS tract (oligodendrocyte myelin), NOT a brainstem nerve.');
+add('chi', 'Optic chiasm', ['cn'], '#7e57c2', E([0, -0.55, 0.95], [0.14, 0.03, 0.07]), 'Midline, above the pituitary, in front of the infundibulum', 'Nasal fibres cross: pituitary tumour → bitemporal hemianopia.', { mid: 1 });
+add('otr', 'Optic tract', ['cn'], '#b39ddb', T([[0.06, -0.55, 0.9], [0.4, -0.45, 0.35], [0.52, -0.33, -0.25], [0.56, -0.28, -0.44]], 0.035), 'Chiasm → back around the cerebral peduncle → LGN', 'Lesion → contralateral homonymous hemianopia.');
+add('cn3', 'CN III oculomotor', ['cn'], '#e53935', T([[0.06, -0.75, -0.05], [0.2, -0.7, 0.25], [0.32, -0.62, 0.55]], 0.035), 'VENTRAL midbrain, in the interpeduncular fossa between the crura', 'Most eye movements, lid, pupil constriction. Uncal herniation → blown pupil first.');
+add('cn4', 'CN IV trochlear', ['cn'], '#fb8c00', T([[0.07, -0.84, -0.9], [0.3, -0.86, -0.75], [0.42, -0.8, -0.35], [0.42, -0.7, 0.3]], 0.02), 'The ONLY nerve from the DORSAL brainstem, just below the inferior colliculus; wraps forward around the crus', 'Superior oblique. Thinnest, longest course inside the skull, its fibres cross.');
+add('cn5', 'CN V trigeminal', ['cn'], '#fdd835', T([[0.4, -1.08, -0.22], [0.6, -1.04, -0.05], [0.78, -1.02, 0.2]], 0.06), 'LATERAL MID-pons, where the pons meets the middle cerebellar peduncle', 'Face sensation + chewing. The biggest root.');
+add('cn6', 'CN VI abducens', ['cn'], '#43a047', T([[0.06, -1.42, -0.02], [0.1, -1.1, 0.25], [0.16, -0.8, 0.55]], 0.025), 'VENTRAL, near the midline, at the pontomedullary junction', 'Lateral rectus. Long upward course → first to stretch with raised pressure.');
+add('cn7', 'CN VII facial', ['cn'], '#1e88e5', T([[0.33, -1.4, -0.22], [0.55, -1.38, -0.2], [0.75, -1.36, -0.15]], 0.035), 'Cerebellopontine angle (lateral pontomedullary junction), MEDIAL to VIII', 'Facial expression, taste front 2/3, tears, saliva.');
+add('cn8', 'CN VIII vestibulocochlear', ['cn'], '#00acc1', T([[0.42, -1.43, -0.32], [0.6, -1.45, -0.32], [0.78, -1.46, -0.3]], 0.04), 'Cerebellopontine angle, LATERAL to VII', 'Hearing + balance. Vestibular schwannoma: VIII signs first, then VII.');
+add('cn9', 'CN IX glossopharyngeal', ['cn'], '#8e24aa', T([[0.27, -1.57, -0.36], [0.5, -1.6, -0.33], [0.7, -1.62, -0.3]], 0.025), 'Upper medulla BEHIND the olive (postolivary sulcus), top of the IX-X-XI row', 'Taste + sensation back 1/3 of the tongue, carotid sinus; gag reflex (sensory side).');
+add('cn10', 'CN X vagus', ['cn'], '#d81b60', T([[0.27, -1.68, -0.38], [0.5, -1.72, -0.34], [0.7, -1.76, -0.3]], 0.032), 'BEHIND the olive, below IX', 'Larynx, pharynx, parasympathetic to the chest and gut; uvula deviates AWAY from the lesion.');
+add('cn11', 'CN XI accessory', ['cn'], '#6d4c41', T([[0.22, -2.45, -0.52], [0.28, -2.05, -0.48], [0.29, -1.82, -0.4], [0.5, -1.85, -0.33], [0.7, -1.88, -0.3]], 0.025), 'Lowest of the row; rootlets also climb up from the upper cervical cord through the foramen magnum', 'SCM + trapezius. IX, X and XI all leave by the jugular foramen.');
+add('cn12', 'CN XII hypoglossal', ['cn'], '#00897b', T([[0.14, -1.72, -0.19], [0.3, -1.82, 0.05], [0.45, -1.9, 0.25]], 0.03), 'VENTRAL medulla, between the pyramid and the olive (in FRONT of the olive)', 'Tongue; it deviates TOWARD the weak side.');
+
+const BYID = Object.fromEntries(S.map(s => [s.id, s]));
+const secOf = k => SECS.find(s => s.k === k);
+const inSec = (s, k) => s.s.includes(k);
+const pickable = k => S.filter(s => inSec(s, k) && !s.nopick);
+
+/* ---------- three.js scene ---------- */
+const cv = document.getElementById('cv'), fig = document.getElementById('fig'), labels = document.getElementById('labels');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio));
+const SC = new THREE.Scene(), C = new THREE.PerspectiveCamera(36, 1, 0.05, 100);
+SC.add(new THREE.AmbientLight(0xffffff, 0.55));
+const L1 = new THREE.DirectionalLight(0xffffff, 0.75); L1.position.set(3, 5, 4); SC.add(L1);
+const L2 = new THREE.DirectionalLight(0xffffff, 0.35); L2.position.set(-4, -2, -3); SC.add(L2);
+const root = new THREE.Group(); SC.add(root);
+const shell = new THREE.Group(); root.add(shell);
+function ghost(g, col, op){ return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, roughness: .7 })); }
+[-1, 1].forEach(s => { const g = new THREE.SphereGeometry(1, 40, 28); g.scale(0.86, 1.2, 2.15); g.translate(s * 0.86, 0.42, -0.05); shell.add(ghost(g, 0xd8c4d4, 0.08)); });
+
+const meshes = [];
+S.forEach(s => { s.ms = [];
+  const mk = g => { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: s.c, roughness: .55, side: THREE.DoubleSide, transparent: true, opacity: 1 })); m.userData.s = s; root.add(m); meshes.push(m); s.ms.push(m); return m; };
+  mk(s.geo.g);
+  if (!s.mid){ const g2 = s.geo.g.clone(); g2.scale(-1, 1, 1); mk(g2); } });
+
+/* ---------- state ---------- */
+const ST = { sec: 'th', mode: 'learn', axis: 'rc', sel: null, hidden: new Set(), labels: false, shell: true, ctx: true, spin: false };
+const Q = { cur: null, done: false, r: 0, t: 0, streak: 0, best: 0, miss: [], deck: [], chosen: null };
+
+function paint(){
+  const k = ST.sec, sec = secOf(k), quiz = ST.mode !== 'learn';
+  S.forEach(s => { const on = inSec(s, k), cx = !on && ST.ctx && (sec.ctx || []).includes(s.id);
+    s.ms.forEach(m => { const mt = m.material;
+      m.visible = (on || cx) && !ST.hidden.has(s.id); m.userData.pick = on && !s.nopick;
+      let col = s.c, op = s.op || 1, em = 0x000000;
+      if (cx){ col = '#9aa3b2'; op = .18; }
+      else if (on && quiz){ col = s.nopick ? s.c : neutral(s.id); }
+      if (on && ST.mode === 'learn' && ST.sel && ST.sel !== s && !s.nopick) op = Math.min(op, .3);
+      if (on && ST.sel === s){ em = ST.mode === 'learn' ? 0x2a2a2a : 0x000000; }
+      if (on && quiz && Q.cur && Q.cur.s === s && Q.cur.type !== 'find'){ col = '#f5b301'; em = 0x332200; op = 1; }
+      if (on && quiz && Q.done && Q.cur && Q.cur.s === s){ col = Q.ok ? '#16a34a' : '#f5b301'; op = 1; }
+      if (on && quiz && Q.done && Q.chosen && Q.chosen !== Q.cur.s && Q.chosen === s){ col = '#dc2626'; op = 1; }
+      mt.color.set(col); mt.emissive.set(em); mt.opacity = op; mt.depthWrite = op > .95; mt.needsUpdate = true; }); });
+  shell.visible = ST.shell;
+}
+function neutral(id){ let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; const l = 58 + Math.abs(h % 18); return `hsl(215,12%,${l}%)`; }
+
+/* ---------- arrows ---------- */
+let arrowG = null;
+function buildArrows(){
+  if (arrowG){ root.remove(arrowG); arrowG = null; }
+  const ctr = SEC_VIEW.c, sz = SEC_VIEW.r, stem = secOf(ST.sec).ax === 'st', L = sz * 0.8, g = new THREE.Group(); g.userData.tags = [];
+  const pair = (dir, at, c1, c2, l1, l2) => { const d = V(dir).normalize(), o = at.clone();
+    g.add(new THREE.ArrowHelper(d, o, L, c1, L * .18, L * .1), new THREE.ArrowHelper(d.clone().negate(), o, L, c2, L * .18, L * .1));
+    g.userData.tags.push([o.clone().add(d.clone().multiplyScalar(L * 1.18)), l1, c1], [o.clone().add(d.clone().multiplyScalar(-L * 1.18)), l2, c2]); };
+  const top = ctr.clone().add(new THREE.Vector3(0, sz * .9, 0));
+  if (ST.axis === 'rc'){ if (stem) pair([0, 1, 0.12], ctr.clone().add(new THREE.Vector3(sz * 1.5, 0, sz * 0.9)), 0xe07b12, 0x2f7cf6, 'ROSTRAL (up, to diencephalon)', 'CAUDAL (down, to cord)');
+    else pair([0, 0, 1], top, 0xe07b12, 0x2f7cf6, 'ROSTRAL (front)', 'CAUDAL (back)'); }
+  if (ST.axis === 'dv'){ if (stem) pair([0, 0, -1], ctr.clone().add(new THREE.Vector3(sz * 1.5, sz * .6, 0)), 0x8a5cf6, 0x8a6b4a, 'DORSAL (back)', 'VENTRAL (front)');
+    else pair([0, 1, 0], ctr.clone().add(new THREE.Vector3(-sz * 1.1, 0, 0)), 0x8a5cf6, 0x8a6b4a, 'DORSAL (up)', 'VENTRAL (down)'); }
+  if (ST.axis === 'ml'){ const o = top.clone(); o.x = 0;
+    [1, -1].forEach(s => { g.add(new THREE.ArrowHelper(new THREE.Vector3(s, 0, 0), o.clone().add(new THREE.Vector3(s * L * .15, 0, 0)), L, 0x22a36a, L * .18, L * .1));
+      g.add(new THREE.ArrowHelper(new THREE.Vector3(-s, 0, 0), o.clone().add(new THREE.Vector3(s * L * 1.35, L * .25, 0)), L, 0xe0457b, L * .18, L * .1)); });
+    g.userData.tags.push([o.clone().add(new THREE.Vector3(L * 1.45, -L * .1, 0)), 'LATERAL', 0x22a36a], [o.clone().add(new THREE.Vector3(0, L * .45, 0)), 'MEDIAL = toward midline', 0xe0457b]); }
+  arrowG = g; root.add(g);
+  const T = {
+    fb: { rc: 'Front ↔ back. <b class="ro">Rostral</b> = toward the nose. <b class="ca">Caudal</b> = toward the back of the head.',
+          dv: 'Up ↔ down. <b class="do">Dorsal</b> = toward the top of the head; ventral = toward the skull base.' },
+    st: { rc: 'In the brainstem the axis bends: <b class="ro">rostral</b> = UP toward the diencephalon, <b class="ca">caudal</b> = DOWN toward the spinal cord.',
+          dv: 'In the brainstem <b class="do">dorsal</b> = BACK (toward the cerebellum / tectum), ventral = FRONT (crus, basilar pons, pyramids).' } };
+  const t = ST.axis === 'none' ? 'Pick an axis to draw it on the model.' : ST.axis === 'ml' ? 'Side ↔ midline. <b class="me">Medial</b> = toward the midline (both sides point inward). <b class="la">Lateral</b> = away from it.' : T[stem ? 'st' : 'fb'][ST.axis];
+  document.getElementById('axtext').innerHTML = t;
+}
+const hex = v => '#' + v.toString(16).padStart(6, '0');
+
+/* ---------- camera ---------- */
+let SEC_VIEW = { c: new THREE.Vector3(), r: 1 };
+let th = 0.8, ph = 0.35, dist = 5, tgtView = null, look = new THREE.Vector3(), lookT = new THREE.Vector3(), distT = 5;
+const VIEWS = { side: [Math.PI / 2, 0.04], top: [0.001, 1.5], front: [0, 0.06], back: [Math.PI, 0.08], free: [0.8, 0.35] };
+function frameSection(){ const b = new THREE.Box3(); let F = pickable(ST.sec).filter(s => s.s[0] === ST.sec); if (F.length < 3) F = pickable(ST.sec); F.forEach(s => s.ms.forEach(m => { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); }));
+  const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+  SEC_VIEW = { c, r: Math.max(sz.x, sz.y, sz.z) / 2 }; lookT.copy(c); distT = Math.max(2.6, SEC_VIEW.r * 4.3); }
+
+/* ---------- picking ---------- */
+const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+function hitAt(e){ const r = cv.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mv, C); const hs = ray.intersectObjects(meshes.filter(m => m.visible && m.userData.pick));
+  if (!hs.length) return null; const solid = hs.find(h => h.object.material.opacity > .9); return (solid || hs[0]).object.userData.s; }
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+$('secs').innerHTML = '<span class="lab">Section</span>' + SECS.map(s => `<button data-k="${s.k}">${s.n}</button>`).join('');
+$('secs').onclick = e => { const b = e.target.closest('button'); if (b) setSec(b.dataset.k); };
+function setSec(k, keep){ ST.sec = k; ST.hidden.clear(); if (!keep){ ST.sel = null; }
+  document.querySelectorAll('#secs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  frameSection(); buildArrows(); drawList(); paint(); if (ST.mode === 'learn') drawInfo(); }
+function drawList(){ const L = pickable(ST.sec); $('listp').hidden = ST.mode !== 'learn';
+  $('listh').textContent = secOf(ST.sec).n + ' · ' + L.length + ' structures';
+  $('nlist').innerHTML = L.map(s => `<button data-id="${s.id}" class="${ST.sel === s ? 'on' : ''}"><i class="dot" style="background:${s.c}"></i>${s.n}</button>`).join(''); }
+$('nlist').onclick = e => { const b = e.target.closest('button'); if (b) select(BYID[b.dataset.id]); };
+function select(s){ ST.sel = ST.sel === s ? null : s; if (s) ST.hidden.delete(s.id); paint(); drawList(); drawInfo(); }
+function drawInfo(){ const s = ST.sel, sec = secOf(ST.sec);
+  if (ST.mode !== 'learn'){ $('info').hidden = !(Q.done && Q.cur); if (Q.done && Q.cur) $('info').innerHTML = infoHTML(Q.cur.s); return; }
+  $('info').hidden = false;
+  $('info').innerHTML = s ? infoHTML(s) : `<h2>${sec.n}</h2><p class="intro ax">${sec.intro}</p><p class="note" style="margin-top:6px">Tap a structure in the model or the list. Tap it again to clear.</p>`; }
+function infoHTML(s){ const also = s.s.filter(k => k !== ST.sec).map(k => secOf(k).n);
+  return `<div class="w" style="color:${s.c}">${s.n}</div><p><span class="k">WHERE</span>${s.w}</p><p><span class="k">KNOW</span>${s.f}</p>${also.length ? `<p class="note">Also in: ${also.join(', ')}</p>` : ''}`; }
+$('axes').onclick = e => { const b = e.target.closest('button'); if (!b) return; ST.axis = b.dataset.a; document.querySelectorAll('#axes button').forEach(x => x.classList.toggle('on', x === b)); buildArrows(); };
+$('views').onclick = e => { const b = e.target.closest('button'); if (!b) return; tgtView = VIEWS[b.dataset.v]; document.querySelectorAll('#views button').forEach(x => x.classList.toggle('on', x === b)); };
+const tog = (id, key, f) => { $(id).onclick = () => { ST[key] = !ST[key]; $(id).classList.toggle('on', ST[key]); f && f(); paint(); }; };
+tog('lblb', 'labels'); tog('shellb', 'shell'); tog('ctxb', 'ctx'); tog('spinb', 'spin');
+$('hideb').onclick = () => { const s = ST.mode === 'learn' ? ST.sel : null; if (!s) return; ST.hidden.add(s.id); ST.sel = null; paint(); drawList(); drawInfo(); };
+$('showb').onclick = () => { ST.hidden.clear(); paint(); };
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.m));
+
+/* ---------- tests ---------- */
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function setMode(m){ ST.mode = m; ST.sel = null; ST.hidden.clear(); document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('hideb').hidden = m !== 'learn'; Q.r = Q.t = Q.streak = 0; Q.miss = []; Q.deck = [];
+  if (m === 'learn'){ Q.cur = null; $('qpanel').hidden = true; $('prompt').textContent = ''; $('hint').textContent = 'Drag to rotate · pinch or scroll to zoom · tap a structure'; drawList(); paint(); drawInfo(); return; }
+  if (ST.labels){ ST.labels = false; $('lblb').classList.remove('on'); }
+  $('qpanel').hidden = false; drawList(); next(); }
+function next(){ Q.done = false; Q.chosen = null; Q.ok = false;
+  if (ST.mode === 'sec'){ const P = pickable(ST.sec); let s; do { s = P[Math.floor(Math.random() * P.length)]; } while (P.length > 1 && Q.cur && s === Q.cur.s); Q.cur = { s, type: 'name' }; }
+  else { if (!Q.deck.length) Q.deck = shuf(S.filter(s => !s.nopick)); const s = Q.deck.pop(); Q.cur = { s, type: Math.random() < .5 ? 'find' : 'name' };
+    const k = s.s[0]; if (ST.sec !== k) setSec(k, true); }
+  drawQ(); paint(); drawInfo(); }
+function options(s){ const pool = shuf(pickable(s.s.includes(ST.sec) ? ST.sec : s.s[0]).filter(x => x !== s)).slice(0, 4); return shuf([s, ...pool]); }
+function drawQ(){ const c = Q.cur, s = c.s, sec = secOf(ST.sec);
+  const head = `<div class="score">${Q.r} / ${Q.t} <small>right</small> · ${Q.streak} <small>streak</small>${ST.mode === 'mix' ? ` · ${Q.deck.length} <small>left in the deck</small>` : ''}</div>`;
+  let body = '';
+  if (c.type === 'find'){ $('prompt').textContent = Q.done ? '' : `Find: ${s.n}`; $('hint').textContent = `Section: ${sec.n} · rotate, then tap the structure`;
+    body = `<p class="intro" style="margin-top:6px">Tap <b>${s.n}</b> in the model.</p>`; }
+  else { $('prompt').textContent = Q.done ? '' : 'Name the yellow structure'; $('hint').textContent = ST.mode === 'sec' ? 'Or tap any structure to be asked its name' : `Section: ${sec.n}`;
+    if (!c.opts) c.opts = options(s);
+    body = `<div class="opts">${c.opts.map(o => `<button data-id="${o.id}" class="${Q.done ? (o === s ? 'ok' : (o === Q.chosen ? 'bad' : '')) : ''}">${o.n}</button>`).join('')}</div>`; }
+  let res = '';
+  if (Q.done) res = `<div class="res ${Q.ok ? 'ok' : 'bad'}">${Q.ok ? 'Right' : (Q.chosen ? `That was ${Q.chosen.n}` : 'Not quite')}${Q.ok ? '' : ` · answer: ${s.n}`}</div><div class="seg" style="margin-top:8px"><button id="nextb" class="on">Next →</button></div>`;
+  const miss = Q.miss.length ? `<p class="note" style="margin-top:10px">Missed (tap to study):</p><div class="miss">${[...new Set(Q.miss)].map(s => `<button data-st="${s.id}">${s.n}</button>`).join('')}</div>` : '';
+  $('qpanel').innerHTML = `<h2>${ST.mode === 'sec' ? 'Test: ' + sec.n : 'Mixed test'}</h2>${head}${body}${res}${miss}`;
+  const nb = $('nextb'); if (nb) nb.onclick = next; }
+$('qpanel').onclick = e => { const b = e.target.closest('.opts button'); if (b && !Q.done){ answer(BYID[b.dataset.id]); return; }
+  const m = e.target.closest('[data-st]'); if (m){ const s = BYID[m.dataset.st]; setMode('learn'); setSec(s.s[0]); select(s); } };
+function answer(s){ Q.chosen = s; Q.ok = s === Q.cur.s; Q.done = true; Q.t++; if (Q.ok){ Q.r++; Q.streak++; } else { Q.streak = 0; Q.miss.push(Q.cur.s); }
+  drawQ(); paint(); drawInfo(); }
+function tap(s){
+  if (ST.mode === 'learn'){ if (s) select(s); else if (ST.sel){ ST.sel = null; paint(); drawList(); drawInfo(); } return; }
+  if (!s) return;
+  if (Q.cur && Q.cur.type === 'find' && !Q.done){ answer(s); return; }
+  if (ST.mode === 'sec' && (Q.done || Q.cur.s !== s)){ Q.done = false; Q.chosen = null; Q.cur = { s, type: 'name' }; drawQ(); paint(); drawInfo(); } }
+document.addEventListener('keydown', e => { if (ST.mode !== 'learn' && Q.done && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')){ e.preventDefault(); next(); }
+  if (ST.mode !== 'learn' && !Q.done && Q.cur && Q.cur.opts && /^[1-5]$/.test(e.key)){ const o = Q.cur.opts[+e.key - 1]; if (o) answer(o); } });
+
+/* ---------- pointer: rotate, pinch, tap ---------- */
+const ptrs = new Map(); let pd = 0, moved = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; tgtView = null; });
+cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; const [x0, y0] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) distT = dist = Math.min(14, Math.max(1, dist * pd / d)); pd = d; moved = 99; return; }
+  const dx = e.clientX - x0, dy = e.clientY - y0; moved += Math.abs(dx) + Math.abs(dy); th -= dx * 0.008; ph = Math.min(1.55, Math.max(-1.55, ph + dy * 0.008)); });
+const up = e => { const was = ptrs.size; ptrs.delete(e.pointerId); pd = 0; if (e.type === 'pointerup' && was === 1 && moved < 7) tap(hitAt(e)); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); distT = dist = Math.min(14, Math.max(1, dist * (1 + e.deltaY * 0.001))); }, { passive: false });
+
+/* ---------- labels ---------- */
+function drawLabels(){ const W = fig.clientWidth, H = fig.clientHeight, out = [];
+  const put = (v, t, c, cls) => { const p = v.clone().project(C); if (p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1) return; out.push(`<div class="lbl ${cls || ''}" style="left:${(p.x + 1) / 2 * W}px;top:${(1 - p.y) / 2 * H}px;background:${c}">${t}</div>`); };
+  if (arrowG) arrowG.userData.tags.forEach(t => put(t[0], t[1], hex(t[2])));
+  if (ST.mode === 'learn'){ if (ST.labels) pickable(ST.sec).forEach(s => { if (!ST.hidden.has(s.id) && s !== ST.sel) put(s.geo.lp, s.n, 'rgba(20,26,42,.82)', 'small'); });
+    if (ST.sel) put(ST.sel.geo.lp, ST.sel.n, ST.sel.c); }
+  else if (Q.done && Q.cur){ put(Q.cur.s.geo.lp, Q.cur.s.n, Q.ok ? '#16a34a' : '#b45309'); if (Q.chosen && Q.chosen !== Q.cur.s) put(Q.chosen.geo.lp, Q.chosen.n, '#dc2626'); }
+  labels.innerHTML = out.join(''); }
+
+/* ---------- loop ---------- */
+function size(){ const W = fig.clientWidth, H = fig.clientHeight; R.setSize(W, H, false); C.aspect = W / H; C.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(fig);
+function loop(){ if (tgtView){ th += (tgtView[0] - th) * .12; ph += (tgtView[1] - ph) * .12; if (Math.abs(tgtView[0] - th) + Math.abs(tgtView[1] - ph) < .002) tgtView = null; }
+  if (ST.spin) th += .006; look.lerp(lookT, .12); dist += (distT - dist) * .12;
+  C.position.set(look.x + dist * Math.cos(ph) * Math.sin(th), look.y + dist * Math.sin(ph), look.z + dist * Math.cos(ph) * Math.cos(th)); C.lookAt(look);
+  R.render(SC, C); drawLabels(); requestAnimationFrame(loop); }
+size(); setSec('th'); look.copy(lookT); dist = distT; drawInfo(); loop();
+/* ---------- opened at a place: #s=<section>&id=<structure>&t=light|dark&in=1 (the hub's links) ---------- */
+function goHash(first){ let P; try { P = new URLSearchParams(location.hash.replace(/^#/, '')); } catch (e) { return; }
+  const t = P.get('t'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  if (P.get('in') === '1') document.documentElement.classList.add('emb');
+  const st = BYID[P.get('id') || ''], k = P.get('s'), sec = secOf(k) ? k : (st && !st.nopick ? st.s[0] : null); if (!sec) return;
+  if (ST.mode !== 'learn') setMode('learn'); setSec(sec);
+  if (st && !st.nopick && st.s.includes(sec)){ ST.sel = null; select(st); const b = document.querySelector('#nlist button.on'); if (b && b.scrollIntoView) try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  const on = document.querySelector('#secs button.on'); if (on && on.scrollIntoView) try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {}
+  if (first){ look.copy(lookT); dist = distT; } }
+goHash(true); addEventListener('hashchange', () => goHash(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window){ try { parent.postMessage({ m1: 'n3d', ev: 'close' }, '*'); } catch (err) {} } });
+window.__n3 = { ST, Q, S, SECS, setSec, setMode, select, tap, BYID, next, answer, goHash, meshes, cam: () => ({ th, ph, dist }) };
+}
+</script>
+
+</body></html>
