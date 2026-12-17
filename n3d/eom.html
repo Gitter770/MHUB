@@ -1,0 +1,271 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Eye muscles in 3D</title>
+<style>
+/* IDEA a right eye in its orbit: pull any of the six muscles and watch the globe turn about that muscle's own axis.
+   Each muscle turns the eye about the line at right angles to the plane through the eye's centre, the muscle's origin and its insertion,
+   so the secondary and tertiary actions of the obliques (and the vertical recti) change with where the eye starts: they come out of the geometry. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0e1320);--ink:light-dark(#141a2a,#e8ecf6);--mute:light-dark(#566079,#9aa5c0);--card:light-dark(#fff,#161d2e);--line:light-dark(#d9dfeb,#2a3350);--acc:#5b4bd6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;min-height:100%}
+.wrap{padding:14px max(3vw,16px) 24px;max-width:1460px;margin:0 auto}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.bar .lab{font-size:13px;color:var(--mute);margin-right:2px}
+button{font:600 14px Inter,sans-serif;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:36px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px}
+.fig{position:relative;height:min(76vh,740px);min-height:380px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,light-dark(#ffffff,#1b2540),light-dark(#e2e7f1,#0b0f1a))}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;font:700 11.5px/1 Inter,sans-serif;padding:3px 6px;border-radius:6px;color:#fff;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 1px 3px #0005}
+.lbl.dir{background:none;box-shadow:none;color:var(--mute);font-weight:800;letter-spacing:.06em;font-size:11px}
+.hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--mute);right:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.panel h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.mus{display:grid;grid-template-columns:44px minmax(0,1fr) 40px;gap:8px;align-items:center;margin:5px 0}
+.mus b{display:inline-block;text-align:center;border-radius:7px;color:#fff;font-size:13px;padding:4px 0;cursor:pointer}
+.mus.sel b{outline:2px solid var(--ink);outline-offset:2px}
+.mus input{width:100%;-webkit-appearance:none;appearance:none;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c) var(--p,0%),light-dark(#e2e7f1,#2a3350) var(--p,0%));margin:0}
+.mus input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--c);border:3px solid var(--card);box-shadow:0 1px 3px #0006}
+.mus input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--c);border:3px solid var(--card)}
+.mus span{font:600 12px Inter;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.ro{display:grid;grid-template-columns:96px minmax(0,1fr) 62px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.ro .tr{position:relative;height:12px;border-radius:6px;background:light-dark(#e7ebf3,#232b42)}
+.ro .tr::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mute);opacity:.6}
+.ro .fl{position:absolute;top:0;bottom:0;border-radius:6px}
+.ro .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.rank{font-size:13px;margin-top:8px}
+.rank i{font-style:normal;font-weight:800}
+.info{font-size:14px}
+.info .t{font-weight:800;font-size:16px}
+.info table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
+.info td,.info th{border-bottom:1px solid var(--line);padding:4px 4px;text-align:left}
+.why{font-size:13px;color:var(--mute);margin-top:8px}
+html.emb h1{display:none}html.emb .wrap{padding-top:8px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.fig{height:54vh;min-height:300px}}
+@media(max-width:520px){button{padding:5px 10px;font-size:13px}}
+</style></head><body>
+<div class="wrap">
+  <h1>Extraocular muscles in 3D</h1>
+  <div class="bar"><button id="back">← Brain model</button><span class="lab">Start gaze</span>
+    <button class="gz on" data-g="0,0">Primary</button><button class="gz" data-g="-50,0">Adducted 50°</button><button class="gz" data-g="40,0">Abducted 40°</button>
+    <button class="gz" data-g="0,25">Up 25°</button><button class="gz" data-g="0,-25">Down 25°</button></div>
+  <div class="bar"><span class="lab">View</span><button class="vw on" data-v="front">Front (facing the patient)</button><button class="vw" data-v="angled">Angled</button><button class="vw" data-v="top">From above</button><button class="vw" data-v="side">From the side</button>
+    <button id="relax">Relax all</button><button id="trace">Clear trace</button></div>
+  <div class="main">
+    <div class="fig" id="fig"><canvas id="cv"></canvas><div id="labels"></div>
+      <div class="hint">RIGHT eye. Press a muscle and drag up to pull it (or use the sliders) · drag elsewhere to turn the view · red line = 12 o'clock of the iris, dashed = the axis it turns about</div></div>
+    <aside>
+      <div class="panel"><h2>Pull</h2><div id="mlist"></div></div>
+      <div class="panel"><h2>What the pull did (from the start gaze)</h2><div id="ro"></div><div class="rank" id="rank"></div></div>
+      <div class="panel info" id="info"></div>
+    </aside>
+  </div>
+</div>
+<script src="three.min.js"></script>
+<script>
+(() => {
+'use strict';
+/* ---------- geometry (right eye, eye centre at 0; +x = MEDIAL (nasal), +y = up, +z = forward; mm-ish) ---------- */
+const RAD = 12, MED = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0), ANT = new THREE.Vector3(0, 0, 1);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const onS = v => v.clone().setLength(RAD);
+/* origin = where the pull comes from (fixed in the orbit); for SO that is the trochlea; ins = insertion on the globe (moves with it) */
+const M = [
+  { k: 'LR', n: 'Lateral rectus', c: '#e5484d', nerve: 'CN VI (abducens)', o: V(12, 0, -34), ins: onS(V(-11, 0, 4.7)),
+    act: ['Abduction', '-', '-'], why: 'Its line lies in the horizontal plane, so it only ever abducts: no secondary or tertiary action from any start.' },
+  { k: 'MR', n: 'Medial rectus', c: '#3b82f6', nerve: 'CN III (inferior division)', o: V(15, 0, -32), ins: onS(V(11.3, 0, 4)),
+    act: ['Adduction', '-', '-'], why: 'Pure adductor from any start: its plane is horizontal.' },
+  { k: 'SR', n: 'Superior rectus', c: '#f59e0b', nerve: 'CN III (superior division)', o: V(14, 2, -33), ins: onS(V(0, 11, 4.7)),
+    act: ['Elevation', 'Intorsion', 'Adduction'], why: 'It runs back and MEDIAL at about 23° to the line of sight. Start abducted 23° and it lines up with the eye: pure elevation (that is where it is tested). Start adducted and it mostly intorts.' },
+  { k: 'IR', n: 'Inferior rectus', c: '#22c55e', nerve: 'CN III (inferior division)', o: V(14, -2, -33), ins: onS(V(0, -11, 4.7)),
+    act: ['Depression', 'Extorsion', 'Adduction'], why: 'Mirror of SR: pure depression with the eye abducted 23° (tested down and OUT); adducted, it mostly extorts.' },
+  { k: 'SO', n: 'Superior oblique', c: '#8b5cf6', nerve: 'CN IV (trochlear)', o: V(14, 12, 6), apex: V(13, 4, -33), ins: onS(V(-5, 9, -6)),
+    act: ['Intorsion', 'Depression', 'Abduction'], why: 'Its tendon pulls from the trochlea, in FRONT and medial, on the back of the globe at about 51° to the line of sight. Start adducted ~51°: the pull lines up with the eye and it purely DEPRESSES (tested down and IN). Start abducted: it mostly INTORTS.' },
+  { k: 'IO', n: 'Inferior oblique', c: '#14b8a6', nerve: 'CN III (inferior division)', o: V(9, -11, 6), ins: onS(V(-7, -6, -8)),
+    act: ['Extorsion', 'Elevation', 'Abduction'], why: 'From the front of the orbital floor, medial, back under the globe. Start adducted: it ELEVATES (tested up and IN). Start abducted: it mostly EXTORTS.' }
+];
+M.forEach(m => { m.t = 0; });
+const BYK = Object.fromEntries(M.map(m => [m.k, m]));
+
+/* ---------- state: eye orientation q, start orientation q0 ---------- */
+const DEG = Math.PI / 180;
+const fick = (h, v) => new THREE.Quaternion().setFromEuler(new THREE.Euler(-v * DEG, -h * DEG, 0, 'YXZ'));
+/* h > 0 = abducted (toward -x), v > 0 = up: Euler YXZ = yaw about y then pitch about the carried x (a Fick gimbal) */
+let q0 = fick(0, 0), q = q0.clone(), sel = 'SO';
+const K_PULL = 1.0, K_EL = 1.35;  /* full pull from primary turns the eye about 40° */
+
+function gazeOf(qq){ return ANT.clone().applyQuaternion(qq); }
+function anglesOf(qq){
+  const g = gazeOf(qq), u = UP.clone().applyQuaternion(qq);
+  const h = Math.atan2(-g.x, g.z) / DEG;              /* + abduction (lateral = -x) */
+  const v = Math.asin(Math.max(-1, Math.min(1, g.y))) / DEG; /* + elevation */
+  const u0 = UP.clone().sub(g.clone().multiplyScalar(UP.dot(g))).normalize();   /* torsion-free 12 o'clock for this gaze (Fick) */
+  let tor = Math.atan2(u0.clone().cross(u).dot(g), u0.dot(u)) / DEG;
+  tor = -tor;   /* a turn about +g moves 12 o'clock toward -x (lateral) for this right eye = extorsion; so intorsion is the negative turn */
+  return { h, v, tor };
+}
+function axisOf(m, qq){ const r = m.ins.clone().applyQuaternion(qq); return r.clone().cross(m.o).normalize(); }
+
+/* ---------- three ---------- */
+const cv = document.getElementById('cv'), fig = document.getElementById('fig'), LB = document.getElementById('labels');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio));
+const SC = new THREE.Scene(), C = new THREE.PerspectiveCamera(36, 1, 1, 1000);
+SC.add(new THREE.AmbientLight(0xffffff, 0.62)); const dl = new THREE.DirectionalLight(0xffffff, 0.75); dl.position.set(-20, 40, 60); SC.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.3); dl2.position.set(30, -20, -40); SC.add(dl2);
+const eye = new THREE.Group(); SC.add(eye);
+const sclera = new THREE.Mesh(new THREE.SphereGeometry(RAD, 48, 32), new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: .55 })); eye.add(sclera);
+const cap = (r, deg) => { const g = new THREE.SphereGeometry(r, 48, 8, 0, Math.PI * 2, 0, deg * DEG); g.rotateX(Math.PI / 2); return g; };
+const iris = new THREE.Mesh(cap(RAD + 0.06, 25.7), new THREE.MeshStandardMaterial({ color: 0x3f6fb5, roughness: .6 })); eye.add(iris);
+const pupil = new THREE.Mesh(cap(RAD + 0.1, 10), new THREE.MeshBasicMaterial({ color: 0x0a0a0a })); eye.add(pupil); pupil.position.z = 0;
+/* 12 o'clock meridian (red) and 3-9 line (faint), drawn on the globe */
+function meridian(a0, a1, plane, color, w){ const pts = []; for (let i = 0; i <= 40; i++){ const a = (a0 + (a1 - a0) * i / 40) * DEG; const r = RAD + 0.12;
+  pts.push(plane === 'v' ? V(0, r * Math.sin(a), r * Math.cos(a)) : V(r * Math.sin(a), 0, r * Math.cos(a))); }
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, w, 6), new THREE.MeshBasicMaterial({ color })); eye.add(tube); }
+meridian(22, 120, 'v', 0xdc2626, 0.32); meridian(-22, -70, 'v', 0x9aa5c0, 0.16); meridian(22, 70, 'h', 0x9aa5c0, 0.16); meridian(-22, -70, 'h', 0x9aa5c0, 0.16);
+const notch = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.4, 0.3), new THREE.MeshBasicMaterial({ color: 0xdc2626 })); notch.position.set(0, 3.9, Math.sqrt(RAD * RAD - 3.9 * 3.9) + 0.15); eye.add(notch);
+/* gaze line */
+const gazeMat = new THREE.LineBasicMaterial({ color: 0x5b4bd6 });
+const gazeLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0, RAD), V(0, 0, 34)]), gazeMat); eye.add(gazeLine);
+/* trace of the gaze tip */
+const TR = []; const trGeo = new THREE.BufferGeometry(); const trLine = new THREE.Line(trGeo, new THREE.LineBasicMaterial({ color: 0x5b4bd6, transparent: true, opacity: .55 })); SC.add(trLine);
+/* axis of the selected muscle */
+const axGeo = new THREE.BufferGeometry(); const axLine = new THREE.LineSegments(axGeo, new THREE.LineDashedMaterial({ color: 0x111827, dashSize: 1.6, gapSize: 1.1 })); SC.add(axLine);
+const axHead = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3, 14), new THREE.MeshBasicMaterial({ color: 0x111827 })); SC.add(axHead);
+/* orbit hints: apex ring, trochlea pulley, orbital floor origin */
+const ringMat = new THREE.MeshStandardMaterial({ color: 0x8b93a7, roughness: .7 });
+const apexRing = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.55, 8, 28), ringMat); apexRing.position.set(13.5, 0, -33.5); apexRing.lookAt(0, 0, 0); SC.add(apexRing);
+const troch = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.5, 8, 20), new THREE.MeshStandardMaterial({ color: 0xc9b98a, roughness: .6 }));
+troch.position.copy(BYK.SO.o); troch.lookAt(BYK.SO.ins); SC.add(troch);
+const ioO = new THREE.Mesh(new THREE.SphereGeometry(1.2, 14, 10), ringMat); ioO.position.copy(BYK.IO.o); SC.add(ioO);
+/* faint orbit cone */
+{ const cg = new THREE.ConeGeometry(24, 46, 28, 1, true); cg.rotateX(Math.PI / 2); cg.translate(0, 0, 0);
+  const cone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0x8b93a7, wireframe: true, transparent: true, opacity: .1 }));
+  cone.position.set(7, 0, -10); cone.lookAt(13.5, 0, -33.5); cone.rotateY(Math.PI); SC.add(cone); }
+
+/* ---------- muscle paths: wrap on the globe, then a straight line to the origin ---------- */
+function wrapPath(ins, o, rr){
+  const R2 = RAD + rr, d = o.length(), u = o.clone().normalize();
+  let w = ins.clone().sub(u.clone().multiplyScalar(ins.dot(u))); if (w.lengthSq() < 1e-6) w = UP.clone(); w.normalize();
+  const a = Math.atan2(ins.dot(w), ins.dot(u)), phi = Math.acos(Math.min(1, R2 / d));
+  const pts = [];
+  if (a > phi){ const n = Math.max(2, Math.ceil((a - phi) / (6 * DEG)));
+    for (let i = 0; i <= n; i++){ const t = a + (phi - a) * i / n; pts.push(u.clone().multiplyScalar(R2 * Math.cos(t)).add(w.clone().multiplyScalar(R2 * Math.sin(t)))); } }
+  else pts.push(ins.clone().setLength(R2));
+  const last = pts[pts.length - 1]; const n2 = 8; for (let i = 1; i <= n2; i++) pts.push(last.clone().lerp(o, i / n2));
+  return pts;
+}
+/* insertion footprints: a patch of the muscle's colour on the globe (moves with the eye), so each tendon is seen to attach */
+M.forEach(m => { const g = cap(RAD + 0.09, m.k === 'SO' || m.k === 'IO' ? 11 : 14); const fp = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: m.c, roughness: .5 }));
+  fp.quaternion.setFromUnitVectors(ANT, m.ins.clone().normalize()); if (m.k[1] === 'R') fp.scale.set(m.k === 'LR' || m.k === 'MR' ? 0.55 : 1, m.k === 'LR' || m.k === 'MR' ? 1 : 0.55, 1); eye.add(fp); m.fp = fp; });
+M.forEach(m => { m.mat = new THREE.MeshStandardMaterial({ color: m.c, roughness: .5, emissive: new THREE.Color(m.c), emissiveIntensity: 0 });
+  m.mesh = new THREE.Mesh(new THREE.BufferGeometry(), m.mat); m.mesh.userData.m = m; SC.add(m.mesh);
+  if (m.apex){ m.mesh2 = new THREE.Mesh(new THREE.BufferGeometry(), m.mat); m.mesh2.userData.m = m; SC.add(m.mesh2); } });
+function buildMuscle(m){
+  const ins = m.ins.clone().applyQuaternion(q), r = 0.7 + 0.45 * m.t + (m.k === sel ? 0.12 : 0);
+  const pts = wrapPath(ins, m.o, r);
+  m.mesh.geometry.dispose(); m.mesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, m.apex ? r * 0.75 : r, 8);
+  m.mid = pts[Math.floor(pts.length * (m.apex ? 0.45 : 0.75))];
+  if (m.apex){ const p2 = []; for (let i = 0; i <= 10; i++) p2.push(m.o.clone().lerp(m.apex, i / 10));
+    m.mesh2.geometry.dispose(); m.mesh2.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p2), 16, r * 1.35, 8); m.mid = m.o.clone().lerp(m.apex, .55); }
+  m.mat.emissiveIntensity = 0.12 + 0.5 * m.t;
+}
+
+/* ---------- labels ---------- */
+const LBS = M.map(m => { const d = document.createElement('div'); d.className = 'lbl'; d.style.background = m.c; d.textContent = m.k; LB.appendChild(d); return [d, () => m.mid]; });
+[['MEDIAL (nose)', V(34, 14, 6)], ['LATERAL', V(-32, 14, 6)], ['UP', V(0, 26, 4)], ['Trochlea', V(16, 16, 8)], ['Apex', V(13.5, -7, -35)]].forEach(([t, p]) => {
+  const d = document.createElement('div'); d.className = 'lbl dir'; d.textContent = t; LB.appendChild(d); LBS.push([d, () => p]); });
+const _ray = new THREE.Ray();
+function behind(p){ const dir = p.clone().sub(C.position); const L = dir.length(); _ray.set(C.position, dir.normalize()); const hit = _ray.intersectSphere(new THREE.Sphere(V(0, 0, 0), RAD), V(0, 0, 0)); return !!hit && hit.distanceTo(C.position) < L - 0.5; }
+function drawLabels(){ const w = cv.clientWidth, h = cv.clientHeight;
+  LBS.forEach(([d, f]) => { const p = f(); if (!p) return; const s = p.clone().project(C); d.style.display = s.z > 1 ? 'none' : '';
+    d.style.opacity = behind(p) ? .3 : ''; if (!d._w && d.offsetWidth) { d._w = d.offsetWidth / 2 + 4; d._h = d.offsetHeight / 2 + 4; }   /* kept inside the view: LATERAL / MEDIAL ran off a narrow phone */
+    const hw = d._w || 0, hh = d._h || 0; d.style.left = Math.max(hw, Math.min(w - hw, (s.x + 1) / 2 * w)) + 'px'; d.style.top = Math.max(hh, Math.min(h - hh, (1 - s.y) / 2 * h)) + 'px'; }); }
+
+/* ---------- camera ---------- */
+let th = 0, ph = 0.18, dist = 118, thT = th, phT = ph; const look = V(0, 0, 0);
+const VIEWS = { front: [0, 0, V(0, 0, 0)], angled: [0.42, 0.22, V(4, 0, -6)], top: [0.0, 1.35, V(4, 0, -10)], side: [-1.45, 0.12, V(4, 0, -10)] }; let lookT = V(0, 0, 0);
+function setView(k){ [thT, phT] = VIEWS[k]; lookT = VIEWS[k][2].clone(); document.querySelectorAll('.vw').forEach(b => b.classList.toggle('on', b.dataset.v === k)); }
+function size(){ const w = fig.clientWidth, h = fig.clientHeight; R.setSize(w, h, false); C.aspect = w / h; C.updateProjectionMatrix(); }
+addEventListener('resize', size);
+
+/* ---------- input: drag a muscle = pull it; drag elsewhere = turn the view ---------- */
+const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+function hitAt(e){ const r = cv.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mv, C); const hs = ray.intersectObjects(M.flatMap(m => m.mesh2 ? [m.mesh, m.mesh2] : [m.mesh])); return hs.length ? hs[0].object.userData.m : null; }
+let drag = null;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const m = hitAt(e);
+  drag = { x: e.clientX, y: e.clientY, m, t0: m ? m.t : 0, th: thT, ph: phT }; if (m){ select(m.k); } });
+cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (drag.m){ setT(drag.m, drag.t0 + (-dy + Math.abs(dx) * 0.3) / 160); }
+  else { thT = drag.th - dx * 0.008; phT = Math.max(-1.45, Math.min(1.5, drag.ph + dy * 0.008)); th = thT; ph = phT; } });
+const endDrag = () => { drag = null; }; cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(60, Math.min(220, dist * (1 + Math.sign(e.deltaY) * 0.08))); }, { passive: false });
+
+/* ---------- panel ---------- */
+const $ = id => document.getElementById(id);
+$('mlist').innerHTML = M.map(m => `<div class="mus" data-k="${m.k}" style="--c:${m.c}"><b style="background:${m.c}" data-k="${m.k}">${m.k}</b><input type="range" min="0" max="100" value="0" data-k="${m.k}" aria-label="Pull ${m.n}"><span id="pv-${m.k}">0%</span></div>`).join('');
+$('mlist').addEventListener('input', e => { const k = e.target.dataset.k; if (k){ setT(BYK[k], e.target.value / 100); select(k); } });
+$('mlist').addEventListener('click', e => { const b = e.target.closest('b'); if (b) select(b.dataset.k); });
+function setT(m, t){ m.t = Math.max(0, Math.min(1, t)); const i = document.querySelector(`#mlist input[data-k="${m.k}"]`); if (i){ i.value = Math.round(m.t * 100); i.style.setProperty('--p', Math.round(m.t * 100) + '%'); } $('pv-' + m.k).textContent = Math.round(m.t * 100) + '%'; }
+function select(k){ sel = k; document.querySelectorAll('.mus').forEach(d => d.classList.toggle('sel', d.dataset.k === k)); drawInfo(); }
+function drawInfo(){ const m = BYK[sel]; const a = m.act;
+  $('info').innerHTML = `<div class="t" style="color:${m.c}">${m.n} (${m.k})</div><div>${m.nerve}</div>
+  <table><tr><th>Primary</th><th>Secondary</th><th>Tertiary</th></tr><tr><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td></tr></table>
+  <div class="why">${m.why}</div>
+  ${m.k === 'SO' || m.k === 'IO' ? `<div class="bar" style="margin-top:8px"><button data-demo="-50">Pull it from adduction</button><button data-demo="40">Pull it from abduction</button><button data-demo="0">From primary</button></div>` : (m.k === 'SR' || m.k === 'IR') ? `<div class="bar" style="margin-top:8px"><button data-demo="23">Pull it from 23° abduction</button><button data-demo="-50">From adduction</button></div>` : ''}`; }
+$('info').addEventListener('click', e => { const b = e.target.closest('button[data-demo]'); if (!b) return; const m = BYK[sel];
+  M.forEach(x => setT(x, 0)); setGaze(+b.dataset.demo, 0); setTimeout(() => setT(m, 1), 450); });
+function setGaze(h, v){ q0 = fick(h, v); q.copy(q0); TR.length = 0;
+  document.querySelectorAll('.gz').forEach(b => b.classList.toggle('on', b.dataset.g === `${h},${v}`)); }
+document.querySelectorAll('.gz').forEach(b => b.onclick = () => { const [h, v] = b.dataset.g.split(',').map(Number); M.forEach(x => setT(x, 0)); setGaze(h, v); });
+document.querySelectorAll('.vw').forEach(b => b.onclick = () => setView(b.dataset.v));
+$('relax').onclick = () => M.forEach(x => setT(x, 0));
+$('trace').onclick = () => { TR.length = 0; };
+$('back').onclick = () => { location.href = 'index.html' + location.hash; };
+
+const ROW = [['v', 'Elevation', 'Depression', '#f59e0b'], ['h', 'Abduction', 'Adduction', '#e5484d'], ['tor', 'Intorsion', 'Extorsion', '#8b5cf6']];
+function drawRO(){ const a = anglesOf(q), b = anglesOf(q0), d = { v: a.v - b.v, h: a.h - b.h, tor: a.tor - b.tor };
+  $('ro').innerHTML = ROW.map(([k, pos, neg, col]) => { const x = d[k], w = Math.min(50, Math.abs(x) / 45 * 50);
+    return `<div class="ro"><span>${Math.abs(x) < 0.5 ? pos + ' / ' + neg.toLowerCase() : x > 0 ? pos : neg}</span><div class="tr"><div class="fl" style="background:${col};${x >= 0 ? 'left:50%' : 'right:50%'};width:${w}%"></div></div><span class="v">${Math.abs(x).toFixed(0)}°</span></div>`; }).join('')
+    + `<div class="ro" style="color:var(--mute)"><span>Gaze now</span><span>${Math.abs(a.h) < .5 ? 'straight' : (a.h > 0 ? 'abducted ' : 'adducted ') + Math.abs(a.h).toFixed(0) + '°'}, ${Math.abs(a.v) < .5 ? 'level' : (a.v > 0 ? 'up ' : 'down ') + Math.abs(a.v).toFixed(0) + '°'}</span><span></span></div>`;
+  const on = M.filter(m => m.t > 0.02); const big = Object.entries(d).map(([k, x]) => [k, x]).filter(e => Math.abs(e[1]) >= 1).sort((p, r) => Math.abs(r[1]) - Math.abs(p[1]));
+  const nm = (k, x) => { const r = ROW.find(z => z[0] === k); return x > 0 ? r[1] : r[2]; };
+  $('rank').innerHTML = on.length === 1 && big.length ? `${on[0].k} from this start: ` + big.map((e, i) => `<i>${['1st', '2nd', '3rd'][i]}</i> ${nm(e[0], e[1]).toLowerCase()}`).join(' · ') : (on.length ? 'Several muscles pulling: the turns add up.' : 'Pull a muscle to see its actions.'); }
+
+/* ---------- simulation: torque from each pulled muscle about its own (moving) axis, springs back toward the start ---------- */
+const tmpQ = new THREE.Quaternion();
+function step(dt){ const w = V(0, 0, 0);
+  M.forEach(m => { if (m.t > 0) w.add(axisOf(m, q).multiplyScalar(K_PULL * m.t)); });
+  const rel = q.clone().multiply(q0.clone().invert()); if (rel.w < 0){ rel.x *= -1; rel.y *= -1; rel.z *= -1; rel.w *= -1; }
+  const ang = 2 * Math.acos(Math.min(1, rel.w)), s = Math.sqrt(Math.max(1e-12, 1 - rel.w * rel.w));
+  if (ang > 1e-6) w.add(V(rel.x / s, rel.y / s, rel.z / s).multiplyScalar(-K_EL * ang));
+  const a = w.length() * dt * 4; if (a > 1e-7){ tmpQ.setFromAxisAngle(w.normalize(), a); q.premultiply(tmpQ).normalize(); } }
+
+let last = performance.now(), sig = '';
+function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (let i = 0; i < 4; i++) step(dt / 4);
+  eye.quaternion.copy(q);
+  const tip = V(0, 0, 34).applyQuaternion(q); if (!TR.length || TR[TR.length - 1].distanceTo(tip) > 0.3){ TR.push(tip); if (TR.length > 600) TR.shift(); trGeo.setFromPoints(TR); }
+  M.forEach(buildMuscle);
+  const m = BYK[sel], ax = axisOf(m, q); axGeo.setFromPoints([ax.clone().multiplyScalar(-30), ax.clone().multiplyScalar(30)]); axLine.computeLineDistances();
+  axHead.position.copy(ax.clone().multiplyScalar(30)); axHead.quaternion.setFromUnitVectors(UP, ax);
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
+  axLine.material.color.set(dark ? 0xe8ecf6 : 0x111827); axHead.material.color.set(dark ? 0xe8ecf6 : 0x111827);
+  th += (thT - th) * 0.12; look.lerp(lookT, 0.12); ph += (phT - ph) * 0.12;
+  C.position.set(look.x + dist * Math.cos(ph) * Math.sin(th), look.y + dist * Math.sin(ph), look.z + dist * Math.cos(ph) * Math.cos(th));
+  C.up.set(0, 1, 0); if (Math.abs(ph) > 1.3) C.up.set(0, 0, 1); C.lookAt(look);
+  R.render(SC, C); drawLabels();
+  const a = anglesOf(q), s2 = [a.h, a.v, a.tor].map(x => x.toFixed(1)).join() + M.map(x => x.t).join(); if (s2 !== sig){ sig = s2; drawRO(); }
+  requestAnimationFrame(loop); }
+function goHash(){ let P; try { P = new URLSearchParams(location.hash.replace(/^#/, '')); } catch (e) { return; }
+  const t = P.get('t'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  if (P.get('in') === '1') document.documentElement.classList.add('emb'); }
+goHash(); addEventListener('hashchange', goHash);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window){ try { parent.postMessage({ m1: 'n3d', ev: 'close' }, '*'); } catch (err) {} } });
+size(); select('SO'); setView('front'); th = thT; ph = phT; drawRO(); requestAnimationFrame(loop);
+window.__setCam = (a, b) => { thT = a; phT = b; };
+window.__eom = { M, BYK, setT, setGaze, anglesOf: () => anglesOf(q), rel: () => { const a = anglesOf(q), b = anglesOf(q0); return { v: a.v - b.v, h: a.h - b.h, tor: a.tor - b.tor }; }, select, setView };
+})();
+</script></body></html>
